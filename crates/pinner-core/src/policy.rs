@@ -35,6 +35,17 @@ struct PolicyFile {
     ignore: Option<Vec<String>>,
     toolchain: Option<ToolchainSection>,
     pinning: Option<PinningSection>,
+    offline: Option<bool>,
+    allow_floating: Option<Vec<AllowFloatingFile>>,
+}
+
+/// TOML shape for `[[allow_floating]]` entries. `ecosystem` uses the same
+/// lowercase kind names as `[ecosystems]` keys (e.g. "node", "docker", "k8s").
+#[derive(Debug, Deserialize)]
+struct AllowFloatingFile {
+    ecosystem: EcosystemKind,
+    name: String,
+    path_glob: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -154,6 +165,21 @@ impl Policy {
             && let Some(exact_ranges) = pinning.exact_ranges
         {
             self.pin_exact_ranges = exact_ranges;
+        }
+
+        if let Some(offline) = file.offline {
+            self.offline_default = offline;
+        }
+
+        if let Some(allow_floating) = file.allow_floating {
+            self.allow_floating = allow_floating
+                .into_iter()
+                .map(|entry| AllowFloating {
+                    ecosystem: entry.ecosystem,
+                    name: entry.name,
+                    path_glob: entry.path_glob,
+                })
+                .collect();
         }
 
         Ok(())

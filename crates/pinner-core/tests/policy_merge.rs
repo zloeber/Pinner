@@ -76,3 +76,82 @@ fn toml_can_enable_gitlab_and_azure() {
     assert!(p.is_enabled(EcosystemKind::Gitlab));
     assert!(p.is_enabled(EcosystemKind::Azure));
 }
+
+#[test]
+fn toml_can_set_offline_default() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("pinner.toml");
+    fs::write(&path, "offline = true\n").unwrap();
+    let p = Policy::load(Some(&path)).unwrap();
+    assert!(p.offline_default);
+
+    let path2 = dir.path().join("pinner2.toml");
+    fs::write(&path2, "offline = false\n").unwrap();
+    let p2 = Policy::load(Some(&path2)).unwrap();
+    assert!(!p2.offline_default);
+}
+
+#[test]
+fn allow_floating_parses_from_toml() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("pinner.toml");
+    fs::write(
+        &path,
+        r#"
+[[allow_floating]]
+ecosystem = "node"
+name = "legacy-pkg"
+
+[[allow_floating]]
+ecosystem = "docker"
+name = "nginx"
+path_glob = "infra/**"
+"#,
+    )
+    .unwrap();
+    let p = Policy::load(Some(&path)).unwrap();
+    assert_eq!(p.allow_floating.len(), 2);
+    assert_eq!(p.allow_floating[0].ecosystem, EcosystemKind::Node);
+    assert_eq!(p.allow_floating[0].name, "legacy-pkg");
+    assert!(p.allow_floating[0].path_glob.is_none());
+    assert_eq!(p.allow_floating[1].ecosystem, EcosystemKind::Docker);
+    assert_eq!(p.allow_floating[1].path_glob.as_deref(), Some("infra/**"));
+}
+
+#[test]
+fn allow_floating_rejects_unknown_ecosystem() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("pinner.toml");
+    fs::write(
+        &path,
+        r#"
+[[allow_floating]]
+ecosystem = "npm"
+name = "whatever"
+"#,
+    )
+    .unwrap();
+    let err = Policy::load(Some(&path)).unwrap_err();
+    assert!(
+        err.to_string().contains("npm") || err.to_string().contains("unknown"),
+        "unexpected error: {err}"
+    );
+}
+
+#[test]
+fn allow_floating_absent_keeps_defaults_empty() {
+    let p = Policy::default_policy();
+    assert!(p.allow_floating.is_empty());
+}
+
+#[test]
+fn invalid_ignore_glob_errors() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("pinner.toml");
+    fs::write(&path, "ignore = [\"**/broken[/**\"]\n").unwrap();
+    let err = Policy::load(Some(&path)).unwrap_err();
+    assert!(
+        matches!(err, pinner_core::CoreError::Glob(_)),
+        "expected glob error, got: {err}"
+    );
+}

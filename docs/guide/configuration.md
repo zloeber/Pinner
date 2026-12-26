@@ -20,11 +20,23 @@ azure = false      # opt-in
 
 ignore = ["**/node_modules/**", "**/.git/**", "**/vendor/**", "**/tests/fixtures/**"]
 
+offline = false        # default offline mode (same as --offline flag)
+
 [toolchain]
 install = true
 
 [pinning]
 exact_ranges = true
+
+# Allowlist: floating findings matching these are reported but never pinned.
+[[allow_floating]]
+ecosystem = "node"
+name = "legacy-pkg"          # ecosystem uses the same lowercase names as [ecosystems]
+
+[[allow_floating]]
+ecosystem = "docker"
+name = "nginx"
+path_glob = "infra/**"       # optional; scopes the allowlist to matching paths
 ```
 
 Global flags: `--config`, `--offline`, `--dry-run`, `--ecosystem mise,terraform`, `--format text|json`, `--agent`, `--walkthrough`.
