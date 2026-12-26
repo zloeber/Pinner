@@ -110,11 +110,24 @@ k8s = true         # opt-in (default off)
 
 ignore = ["**/node_modules/**", "**/.git/**", "**/vendor/**", "**/tests/fixtures/**"]
 
+offline = false        # default offline mode (same as --offline flag)
+
 [toolchain]
 install = true
 
 [pinning]
 exact_ranges = true
+
+# Allowlist for floating versions that should NOT be pinned.
+# Entries match on ecosystem + name; optional path_glob scopes to a subtree.
+[[allow_floating]]
+ecosystem = "node"
+name = "legacy-pkg"          # no path_glob = any location
+
+[[allow_floating]]
+ecosystem = "docker"
+name = "nginx"
+path_glob = "infra/**"       # only under infra/
 ```
 
 Global flags: `--config`, `--offline`, `--dry-run`, `--ecosystem mise,node`, `--format text|json`.
